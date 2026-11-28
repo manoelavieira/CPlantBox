@@ -232,7 +232,16 @@ class PhloemFlux: public CPlantBox::Photosynthesis, public std::enable_shared_fr
 	double rtol_double = 1e-023;//max realtive error
 	int solver = 1;//which solver to use
 	bool doTroubleshooting =false; //do extra printing
-	
+
+	// final-state export (used e.g. to build machine-learning datasets)
+	// if true, startPM re-evaluates the right-hand side f(tf, y(tf)) once after integration, so that
+	// the exported per-segment and per-node fluxes (r_ST, JW_ST, C_amont, Delta_JS_ST, Fl) are consistent
+	// with the returned final state Q_out, rather than with the solver's last internal (trial) evaluation
+	bool evalFinalState = false;
+	std::vector<double> len_leafv; // leaf blade length per node used for phloem loading [cm]
+	std::vector<double> C_amontv; // upstream sieve-tube concentration per segment [mmol cm-3]
+	std::vector<double> Delta_JS_STv; // net axial sucrose inflow per node (Delta2 * JS_ST) [mmol d-1]
+
 	// not implemented																								  
 	//used if sameVolume_meso_st == false, sameVolume_meso_seg == false
 	//double Cobj_ST = 1.;// ==> when doing loading or unloading with objective value. not implemented

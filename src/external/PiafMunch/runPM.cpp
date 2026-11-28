@@ -48,6 +48,7 @@ extern Fortran_vector vMU					; // kinetic parameter / phloem unloading								(
 extern Fortran_vector radius_ST ,  Length, vol_Seg;// Q_Grmax, Q_Rmmax, Q_Exudmax; 
 
 extern Fortran_vector Ag, Q_Grmax, Q_Rmmax, Q_Exudmax, exud_k, krm2, len_leaf; 
+extern Fortran_vector Delta_JS_ST; // net axial sucrose inflow per node (defined in PiafMunch2.cpp)
 // constants to express hydro resistance changes :
 #define NONE 0
 #define XYL 1
@@ -174,9 +175,10 @@ bool AutoQuit(false); // will be TRUEd if launched with '-q' (which will also di
 
 int PhloemFlux::startPM(double StartTime, double EndTime, int OutputStep,double TairK, bool verbose, std::string filename) {
 	//std::string nametroubleshootingfile = "outputPM"+"_"+ std::to_string(simTime)+".txt"
-	std::ofstream out(filename);
+	std::ofstream out;
 	std::streambuf *coutbuf = std::cout.rdbuf(); //save old buf
 	if(doTroubleshooting){
+		out.open(filename); // only create the output file when it is used
 		std::cout.rdbuf(out.rdbuf()); //redirect std::cout to out.txt!
 		cout<<"extainr TairK "<<TairK<<" "<<StartTime<<" "<<EndTime<<" "<<OutputStep<<" verbose "<<verbose<<std::endl;
 	}
@@ -270,6 +272,17 @@ int PhloemFlux::startPM(double StartTime, double EndTime, int OutputStep,double 
 		if (j > 0) break ; // simulation run-time error
         
     }
+	// buffers declared at function scope: f() makes the state views (Q_ST, Q_Growthtot, ...) point
+	// into y_final, and these views are still read below (e.g. by computeOrgGrowth)
+	std::vector<double> y_final, y_dot_final;
+	if(evalFinalState) {
+		// re-evaluate the right-hand side at the final state, so that the exported fluxes
+		// (r_ST, JW_ST, C_amont, Delta_JS_ST, Fl) correspond to the returned state Q_out
+		y_final.assign(1 + neq, 0.0); // 1-based, as expected by f()
+		for (std::size_t jj = 1; jj <= neq; ++jj) { y_final[jj] = Y0[jj]; }
+		y_dot_final.assign(1 + neq, 0.0);
+		this->f(tf, y_final.data(), y_dot_final.data());
+	}
     // ********************* OUTPUT *********************************
 	if(doTroubleshooting){
 		std::cout<<"MEMORY LIBERATIONS"<<std::endl;
@@ -292,6 +305,9 @@ int PhloemFlux::startPM(double StartTime, double EndTime, int OutputStep,double 
 	this->Flv = Input.toCppVector() ;
 	this->r_STv = r_ST.toCppVector() ;
 	this->JW_STv = JW_ST.toCppVector() ;
+	this->len_leafv = len_leaf.toCppVector() ;
+	this->C_amontv = C_amont.toCppVector() ;
+	this->Delta_JS_STv = Delta_JS_ST.toCppVector() ;
 	if(doTroubleshooting){
 		std::cout<<"computeOrgGrowth"<<std::endl;
 	}

@@ -125,17 +125,17 @@ class PhloemFluxPython(PhloemFlux, PhotosynthesisPython):
 
     def get_nodes(self):
         """converts the list of Vector3d to a 2D numpy array"""
-        return np.array(list(map(lambda x: np.array(x), self.rs.nodes)))
+        return np.array(list(map(lambda x: np.array(x), self.plant.nodes)))
 
     def get_segments(self):
         """converts the list of Vector2i to a 2D numpy array"""
-        return np.array(list(map(lambda x: np.array(x), self.rs.segments)), dtype=np.int64)
+        return np.array(list(map(lambda x: np.array(x), self.plant.segments)), dtype=np.int64)
 
     def get_ages(self, final_age=0.0):
         """converts the list of nodeCT to a numpy array of segment ages
         @param final_age [day]         current root system age, (default = 0 means detect from nodeCT)
         """
-        cts = np.array(self.rs.nodeCTs)
+        cts = np.array(self.plant.nodeCTs)
         if final_age == 0.0:
             final_age = np.max(cts)
         ages = final_age * np.ones(cts.shape) - cts  # from creation time to age
@@ -166,11 +166,11 @@ class PhloemFluxPython(PhloemFlux, PhotosynthesisPython):
 
     def get_organ_types(self):
         """segment organ types as numpy array"""
-        return np.array(self.rs.organTypes)
+        return np.array(self.plant.organTypes)
 
     def get_subtypes(self):
         """segment sub types as numpy array"""
-        return np.array(self.rs.subTypes)
+        return np.array(self.plant.subTypes)
 
     def get_organ_nodes_tips(self):
         """return index of nodes at the end of each organ"""
@@ -199,8 +199,8 @@ class PhloemFluxPython(PhloemFlux, PhotosynthesisPython):
     def get_suf(self, sim_time):
         """calculates the surface uptake fraction [1] of the root system at simulation time @param sim_time [day]
         (suf is constant for age independent conductivities)"""
-        segs = self.rs.segments
-        nodes = self.rs.nodes
+        segs = self.plant.segments
+        nodes = self.plant.nodes
         p_s = np.zeros((len(segs),))
         for i, s in enumerate(segs):
             p_s[i] = -500 - 0.5 * (nodes[s.x].z + nodes[s.y].z)  # constant total potential (hydraulic equilibrium)
@@ -213,8 +213,8 @@ class PhloemFluxPython(PhloemFlux, PhotosynthesisPython):
     def get_mean_suf_depth(self, sim_time):
         """mean depth [cm] of water uptake based suf"""
         suf = self.get_suf(sim_time)
-        segs = self.rs.segments
-        nodes = self.rs.nodes
+        segs = self.plant.segments
+        nodes = self.plant.nodes
         z_ = 0
         for i, s in enumerate(segs):
             z = 0.5 * (nodes[s.x].z + nodes[s.y].z)
@@ -226,7 +226,7 @@ class PhloemFluxPython(PhloemFlux, PhotosynthesisPython):
         (slow for large root systesms)
         """
         s_ = []
-        segs = self.rs.segments
+        segs = self.plant.segments
         for i, s in enumerate(segs):
             if s.x in self.dirichlet_ind:
                 s_.append(i)
@@ -237,8 +237,8 @@ class PhloemFluxPython(PhloemFlux, PhotosynthesisPython):
         """calculatets root system conductivity [cm2/day] at simulation time @param sim_time [day]
         if there is no single collar segment at index 0, pass indices using @param seg_ind, see find_base_segments
         """
-        segs = self.rs.segments
-        nodes = self.rs.nodes
+        segs = self.plant.segments
+        nodes = self.plant.nodes
         p_s = np.zeros((len(segs),))
         for i, s in enumerate(segs):
             p_s[i] = -500 - 0.5 * (nodes[s.x].z + nodes[s.y].z)  # constant total potential (hydraulic equilibrium)
@@ -252,9 +252,9 @@ class PhloemFluxPython(PhloemFlux, PhotosynthesisPython):
     def get_eswp(self, sim_time, p_s):
         """calculates the equivalent soil water potential [cm] at simulation time @param sim_time [day] for
         the soil matric potential @param p_s [cm] given per cell"""
-        segs = self.rs.segments
-        nodes = self.rs.nodes
-        seg2cell = self.rs.seg2cell
+        segs = self.plant.segments
+        nodes = self.plant.nodes
+        seg2cell = self.plant.seg2cell
         suf = self.get_suf(sim_time)
         eswp = 0.0
         for i, s in enumerate(segs):
